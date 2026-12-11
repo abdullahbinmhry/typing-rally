@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101f30">
+<meta name="description" content="مسابقة كتابة مباشرة بالعربية والإنجليزية">
+<title>سباق الحروف</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<script type="module" src="/solo.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a href="/" class="brand"><span class="brand-icon" aria-hidden="true">⌨</span> سباق الحروف</a>
+  <span id="connection" class="connection" role="status"></span>
+  <a id="projector" class="quiet projector-link" target="_blank" rel="noopener noreferrer" hidden>فتح شاشة العرض</a>
+  <button id="fullscreen" class="quiet" type="button" hidden>ملء الشاشة</button>
+</header>
+<main>
+  <section id="landing" class="landing">
+    <div class="hero">
+      <div class="keyboard" aria-hidden="true"><i>س</i><i>ب</i><i>ا</i><i>ق</i></div>
+      <h1>سباق الحروف</h1>
+      <p>تحدّي سرعة الكتابة بالعربية والإنجليزية.</p>
+    </div>
+    <div class="mode-picker" role="group" aria-label="طريقة اللعب">
+      <button id="group-mode" class="quiet" type="button" aria-pressed="true">لعب جماعي</button>
+      <button id="solo-mode" class="quiet" type="button" aria-pressed="false">لعب فردي</button>
+    </div>
+    <div class="entry" id="group-entry">
+      <form class="card" id="join">
+        <h2>انضم للمسابقة</h2>
+        <label for="pin">رمز المسابقة</label>
+        <input id="pin" name="pin" type="text" inputmode="numeric" minlength="6" maxlength="6" placeholder="000000" required dir="ltr">
+        <label for="name">اسم المتسابق</label>
+        <input id="name" name="name" minlength="2" maxlength="30" placeholder="اسمك كما سيظهر في الترتيب" autocomplete="nickname" required>
+        <button class="primary" type="submit">انضم الآن</button>
+      </form>
+      <form class="card host-entry" id="create">
+        <h2>استضف مسابقة</h2>
+        <p>أنشئ غرفة وشارك رمز الانضمام مع ما يصل إلى 50 متسابقًا.</p>
+        <label for="title">اسم المسابقة <span class="muted">(اختياري)</span></label>
+        <input id="title" name="title" maxlength="60" placeholder="مثلاً: تحدّي طلاب المستوى الأول">
+        <div class="room-options">
+          <div>
+            <label for="round-limit">عدد الجولات</label>
+            <input id="round-limit" name="roundLimit" type="number" min="1" max="40" value="3" required>
+          </div>
+          <div>
+            <label for="difficulty">صعوبة النصوص</label>
+            <select id="difficulty" name="difficulty">
+              <option value="easy">سهل</option>
+              <option value="medium" selected>متوسط</option>
+              <option value="hard">صعب</option>
+            </select>
+          </div>
+        </div>
+        <label for="max-points">نقاط المركز الأول لكل جولة</label>
+        <input id="max-points" name="maxPoints" type="number" min="5" max="100" value="100" required aria-describedby="scoring-rule">
+        <p id="scoring-rule" class="muted">يُخصم من نقاط كل متسابق فرق وقت إكماله بالثواني عن الأسرع.</p>
+        <label class="checkbox drop-option" id="drop-option">
+          <input id="drop-lowest" name="dropLowest" type="checkbox" checked>
+          استبعد أقل جولة من الترتيب النهائي (3 جولات فأكثر)
+        </label>
+        <button class="secondary" type="submit">أنشئ غرفة</button>
+      </form>
+    </div>
+    <form class="card solo-panel" id="solo-setup" hidden>
+      <h2>إعداد اللعب الفردي</h2>
+      <div class="room-options">
+        <div>
+          <label for="solo-rounds">عدد الجولات</label>
+          <input id="solo-rounds" name="rounds" type="number" min="1" max="40" value="3" required>
+        </div>
+        <div>
+          <label for="solo-difficulty">الصعوبة</label>
+          <select id="solo-difficulty" name="difficulty"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select>
+        </div>
+        <div>
+          <label for="solo-language">اللغة</label>
+          <select id="solo-language" name="language"><option value="ar">العربية</option><option value="en">English</option></select>
+        </div>
+        <div>
+          <label for="solo-seconds">مدة الجولة بالثواني</label>
+          <input id="solo-seconds" name="seconds" type="number" min="5" max="1800" value="60" required>
+        </div>
+      </div>
+      <label class="checkbox drop-option"><input id="solo-timed" name="timed" type="checkbox" checked> تفعيل المؤقت</label>
+      <button class="primary" type="submit">ابدأ اللعب الفردي</button>
+    </form>
+  </section>
+  <section id="solo-room" class="solo-panel" hidden>
+    <div class="section-head">
+      <h1>اللعب الفردي</h1><button type="button" id="solo-exit" class="quiet">عودة للإعدادات</button>
+    </div>
+    <section class="card" id="solo-play" hidden>
+      <div class="section-head"><h2 id="solo-round-label"></h2><span class="chip" id="solo-timer"></span></div>
+      <div id="solo-passage" class="passage"></div>
+      <label for="solo-typed">اكتب النص هنا</label>
+      <textarea id="solo-typed" rows="4" maxlength="4000" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+      <p id="solo-message" class="typing-error" role="status"></p>
+    </section>
+    <section class="card" id="solo-result" hidden>
+      <h2 id="solo-result-title" tabindex="-1"></h2>
+      <p id="solo-outcome" class="solo-loss" role="status" hidden>خسرت الجولة. انتهى الوقت قبل إكمال النص.</p>
+      <p id="solo-summary"></p>
+      <ol id="solo-times" class="final-list"></ol>
+      <button type="button" id="solo-next" class="primary">الجولة التالية</button>
+    </section>
+  </section>
+  <section id="room" hidden>
+    <div class="room-head">
+      <div><p class="tag" id="room-phase"></p><h1 id="room-title"></h1></div>
+      <div class="room-stats"><span id="round-label"></span><span id="participants"></span><span id="room-difficulty"></span></div>
+    </div>
+    <div class="room-layout" id="room-layout">
+      <div class="stage" id="stage">
+        <section class="card status-card projector-lobby" id="projector-lobby" hidden>
+          <h2>انضم للمسابقة</h2>
+          <strong dir="ltr" id="projector-pin" class="room-pin"></strong>
+          <img id="projector-qr" width="176" height="176" alt="رمز QR للانضمام">
+          <p id="projector-address" dir="ltr"></p>
+        </section>
+        <section class="card status-card" id="waiting" hidden>
+          <span class="symbol" aria-hidden="true">⌨</span>
+          <h2 id="waiting-title"></h2><p id="waiting-text"></p>
+        </section>
+        <section class="card status-card" id="countdown" hidden>
+          <h2>استعد للكتابة</h2><strong class="count" id="count"></strong>
+        </section>
+        <section class="card" id="play" hidden>
+          <div class="section-head"><h2>نص الجولة</h2><span class="chip" id="timer"></span></div>
+          <div id="passage" class="passage"></div>
+          <form id="typing" hidden>
+            <label for="typed">اكتب النص هنا</label>
+            <textarea id="typed" rows="4" maxlength="4000" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" placeholder="ابدأ الكتابة…"></textarea>
+            <div class="progress" role="progressbar" aria-label="تقدّم الكتابة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+            <p id="typing-status" role="status" class="muted"></p>
+            <button type="submit" class="primary">تأكيد الإنهاء</button>
+          </form>
+          <p id="watching" class="muted"></p>
+        </section>
+        <section class="card finale" id="finale" aria-labelledby="final-title" hidden>
+          <div class="final-glow" aria-hidden="true"></div>
+          <div class="confetti" id="confetti" aria-hidden="true"></div>
+          <header class="final-head">
+            <h2 id="final-title" tabindex="-1">منصة الفائزين</h2>
+            <p id="final-scoring">النتائج النهائية بعد جمع نقاط كل الجولات</p>
+          </header>
+          <ol class="podium" id="podium" aria-label="المراكز الثلاثة الأولى"></ol>
+          <p id="final-empty" class="personal-result" hidden>لم يكمل أي متسابق نصًا خلال المسابقة.</p>
+          <p id="final-personal" class="personal-result" hidden></p>
+          <div class="final-actions">
+            <button id="applause" class="secondary" type="button" aria-label="شغّل التصفيق">&#128079; شغّل التصفيق</button>
+            <button id="last-round-toggle" class="quiet" type="button" aria-controls="results" aria-expanded="false">نتائج الجولة الأخيرة</button>
+          </div>
+          <details class="final-all" id="final-all">
+            <summary>الترتيب الكامل</summary>
+            <ol class="final-list" id="final-list" aria-label="مجموع نقاط كل متسابق"></ol>
+          </details>
+        </section>
+        <section class="card results-card" id="results" hidden>
+          <div class="results-hero">
+            <span class="trophy" aria-hidden="true">🏆</span>
+            <div>
+              <h2 id="results-title">الترتيب العام</h2>
+              <p id="results-note"></p>
+            </div>
+          </div>
+          <div id="leaderboard-wrap" hidden>
+            <div class="result-columns" aria-hidden="true"><span>المركز العام</span><span>المتسابق</span><span>زمن الجولة</span><span>نقاط الجولة</span><span>المجموع</span></div>
+            <ol id="leaderboard" class="leaderboard"></ol>
+          </div>
+          <p id="personal-result" class="personal-result" hidden></p>
+          <p id="no-results" class="muted" hidden>لم يسجّل أي متسابق إكمال النص في هذه الجولة.</p>
+        </section>
+        <form class="card" id="settings" hidden>
+          <div class="section-head"><h2 id="settings-title">إعداد الجولة</h2></div>
+          <label for="language">لغة النص</label>
+          <select id="language"><option value="ar">العربية</option><option value="en">English</option></select>
+          <details id="prompt-editor" class="prompt-editor">
+            <summary>معاينة النص وتعديله للمشرف</summary>
+            <label for="prompt">النص الذي سيكتبه المتسابقون</label>
+            <textarea id="prompt" maxlength="1400" rows="4"></textarea>
+            <button id="sample" class="quiet" type="button">نص جاهز آخر</button>
+          </details>
+          <div class="timing">
+            <label class="checkbox"><input type="checkbox" id="timed" checked> تفعيل المؤقت</label>
+            <label id="seconds-label" for="seconds">المدة بالثواني<input id="seconds" type="number" min="5" max="1800" value="60" required></label>
+          </div>
+          <button class="primary" type="submit" id="start">ابدأ الجولة</button>
+        </form>
+      </div>
+      <aside id="host-tools" hidden>
+        <section class="card invite" id="invite-tools">
+          <h2>رمز الانضمام</h2>
+          <strong dir="ltr" id="room-pin" class="room-pin"></strong>
+          <img alt="رمز QR للانضمام إلى المسابقة" id="qr" width="148" height="148">
+          <button type="button" class="secondary" id="copy">نسخ رابط الانضمام</button>
+          <input id="share-url" type="text" aria-label="رابط الانضمام" readonly dir="ltr">
+          <button type="button" class="quiet" id="lock"></button>
+        </section>
+        <section class="card" id="roster-tools">
+          <div class="section-head"><h2>المتسابقون</h2><span id="roster-count" class="chip"></span></div>
+          <p id="empty-roster" class="muted">بانتظار انضمام المتسابقين.</p>
+          <ul class="roster" id="roster"></ul>
+        </section>
+        <div class="controls">
+          <button type="button" id="close" class="secondary" hidden>إنهاء الجولة وعرض الترتيب</button>
+          <button type="button" id="end" class="quiet">إنهاء المسابقة</button>
+        </div>
+      </aside>
+    </div>
+    <button id="home" type="button" class="quiet" hidden>العودة للرئيسية</button>
+  </section>
+  <p id="notice" class="notice" role="alert" hidden></p>
+</main>
+<footer class="site-credit">
+  <span lang="en" dir="ltr">© Eng. Abdullah Bin Mhry (injaz)</span>
+</footer>
+</body>
+</html>
